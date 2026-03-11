@@ -1,5 +1,6 @@
 import sqlite3
 import pandas as pd
+from datetime import datetime
 from src.config import DB_PATH
 
 
@@ -15,6 +16,11 @@ def initialize_db():
         "(id INTEGER PRIMARY KEY AUTOINCREMENT, ticker TEXT NOT NULL, "
         "date TEXT NOT NULL, open REAL, high REAL, low REAL, close REAL, "
         "volume INTEGER, UNIQUE(ticker, date))"
+    )
+    c.execute(
+        "CREATE TABLE IF NOT EXISTS anomalies "
+        "(id INTEGER PRIMARY KEY AUTOINCREMENT, ticker TEXT NOT NULL, "
+        "date TEXT NOT NULL, anomaly_type TEXT, score REAL, detected_at TEXT)"
     )
     conn.commit()
     conn.close()
@@ -46,5 +52,22 @@ def load_stock_data(ticker=None):
         )
     else:
         df = pd.read_sql_query("SELECT * FROM stock_prices", conn)
+    conn.close()
+    return df
+
+
+def store_anomaly(ticker, date, anomaly_type, score):
+    conn = get_connection()
+    conn.execute(
+        "INSERT INTO anomalies (ticker, date, anomaly_type, score, detected_at) VALUES (?,?,?,?,?)",
+        (ticker, date, anomaly_type, score, datetime.now().isoformat())
+    )
+    conn.commit()
+    conn.close()
+
+
+def load_anomalies():
+    conn = get_connection()
+    df = pd.read_sql_query("SELECT * FROM anomalies ORDER BY detected_at DESC", conn)
     conn.close()
     return df

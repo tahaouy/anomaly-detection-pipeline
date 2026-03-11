@@ -1,6 +1,6 @@
 # anomaly-detection-pipeline
 
-Added SQLite storage and preprocessing pipeline.
+Added multi-method anomaly detection: Isolation Forest, Z-score, volume spikes.
 
 ## Install
 
@@ -8,23 +8,26 @@ Added SQLite storage and preprocessing pipeline.
 pip install -r requirements.txt
 ```
 
-## Components
+## Detection methods
 
-- `src/fetcher.py` — downloads OHLCV data from Yahoo Finance with retry logic
-- `src/database.py` — stores and retrieves price data from SQLite
-- `src/preprocessor.py` — cleans data, engineers features (returns, volatility, volume ratio)
+**Isolation Forest** — trained on 4 features (returns, volatility, volume_ratio, price_range).
+Handles multivariate outliers without distribution assumptions.
 
-## Quick start
+**Z-score** — flags days where |z| > 2.5 on daily returns. Fast, interpretable.
+
+**Volume spikes** — triggers when volume exceeds 2.5x the 10-day moving average.
+
+## Usage
 
 ```python
-from src.fetcher import fetch_all
+from src.database import initialize_db, load_stock_data
 from src.preprocessor import clean_data, compute_features
-from src.database import initialize_db, store_stock_data
+from src.detector import run_detection
+from src.alerting import print_alerts
 
 initialize_db()
-raw = fetch_all()
-clean = clean_data(raw)
-store_stock_data(clean)
-features = compute_features(clean)
-print(features.head())
+data = load_stock_data()
+features = compute_features(data)
+run_detection(features)
+print_alerts()
 ```
