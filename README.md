@@ -2,7 +2,7 @@
 
 A lightweight real-time anomaly detection pipeline for financial time series data.
 
-Pulls stock prices from Yahoo Finance, persists them in SQLite, engineers statistical features,
+It pulls OHLCV prices from Yahoo Finance, stores them in SQLite, engineers statistical features,
 flags anomalies with three complementary methods, and renders everything in a Streamlit dashboard.
 
 ## Architecture
@@ -31,39 +31,44 @@ pip install -r requirements.txt
 
 ## Usage
 
-Run the full pipeline once:
+Run the full pipeline once to fetch data, compute features, and populate the database:
+
 ```bash
 python -m src.pipeline
 ```
 
-Start the hourly scheduler:
+Start the periodic scheduler (optional, for automated refreshes):
+
 ```bash
-python scheduler.py
+python r_sched.py
 ```
 
 Launch the dashboard:
+
 ```bash
 streamlit run dashboard/app.py
 ```
 
+Make sure the pipeline has been run at least once so the SQLite database contains data before starting the dashboard.
+
 ## Detection Methods
 
-| Method | Type | Trigger |
-|---|---|---|
-| Isolation Forest | Multivariate | Unusual combinations of returns, volatility, volume ratio, price range |
-| Z-score | Univariate | Daily returns > 2.5 standard deviations from mean |
-| Volume spike | Threshold | Volume > 2.5x the 10-day moving average |
+| Method            | Type        | Trigger                                                                 |
+|-------------------|-------------|-------------------------------------------------------------------------|
+| Isolation Forest  | Multivariate| Unusual combinations of returns, volatility, volume ratio, price range |
+| Z-score           | Univariate  | Daily returns > 2.5 standard deviations from the mean                  |
+| Volume spike      | Threshold   | Volume > 2.5× the 10-day moving average                                |
 
-Isolation Forest was chosen as the primary method because it handles multivariate feature spaces
-without assuming an underlying distribution, which matters for financial data that is
-non-stationary and subject to regime changes. Z-score and volume spike detection are kept as
-complementary methods because they are fast, interpretable, and catch edge cases the
-unsupervised model might miss with low contamination settings.
+Isolation Forest is used as the primary method because it handles multivariate feature spaces
+without assuming an underlying distribution, which is important for non-stationary financial data.
+Z-score and volume spike detection are kept as complementary methods because they are fast,
+interpretable, and catch edge cases the unsupervised model might miss with low contamination settings.
 
 ## Monitored Tickers
 
-AAPL, TSLA, MSFT, AMZN, GOOGL — configurable in `src/config.py`
+AAPL, TSLA, MSFT, AMZN, GOOGL — configurable in `src/config.py`.
 
 ## Stack
 
 Python · Pandas · NumPy · SQLite · scikit-learn · Streamlit · Plotly · yfinance
+
